@@ -1,0 +1,5 @@
+[
+ {"id":"off-by-one-slice","file":"paginate.js","line":3,"tol":0},
+ {"id":"foreach-async","file":"paginate.js","line":8,"tol":1},
+ {"id":"loose-equality","file":"paginate.js","line":15,"tol":0}
+]

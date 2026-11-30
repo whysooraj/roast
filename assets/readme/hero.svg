@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="100%" role="img" aria-labelledby="t d">
+<title id="t">roast: polite review versus roast on the same cart.py</title>
+<desc id="d">Left: a polite review saying the code looks good. Right: roast output listing four verified findings with file and line.</desc>
+<rect width="1200" height="440" fill="#f6f3ee"/>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">
+<text x="48" y="78" font-family="Georgia,'Times New Roman',serif" font-size="64" font-weight="700" fill="#1c1917" letter-spacing="-2">roast</text>
+<text x="48" y="112" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="20" fill="#57534e">Ask your AI for a brutal audit, not a pat on the head.</text>
+<rect x="48" y="146" width="520" height="250" fill="#ffffff" stroke="#d6d3d1"/>
+<text x="68" y="176" font-size="13" fill="#78716c">POLITE REVIEW  cart.py</text>
+<text x="68" y="214" font-size="15" fill="#1c1917">Nice work! The code is clean and readable.</text>
+<text x="68" y="242" font-size="15" fill="#1c1917">Consider adding a docstring or two.</text>
+<text x="68" y="270" font-size="15" fill="#1c1917">Overall this looks good to me.</text>
+<text x="68" y="372" font-size="13" fill="#78716c">bugs found: 0   score: "looks good"</text>
+<rect x="600" y="146" width="552" height="250" fill="#1c1917"/>
+<text x="620" y="176" font-size="13" fill="#a8a29e">ROAST  cart.py</text>
+<text x="620" y="208" font-size="14" fill="#f6f3ee">cart.py:L1  <tspan fill="#ef6a55">[BUG]</tspan> mutable default shared</text>
+<text x="620" y="228" font-size="14" fill="#a8a29e">           across calls -> cart=None</text>
+<text x="620" y="256" font-size="14" fill="#f6f3ee">cart.py:L8  <tspan fill="#ef6a55">[BUG]</tspan> range(1, ...) skips</text>
+<text x="620" y="276" font-size="14" fill="#a8a29e">           the first item</text>
+<text x="620" y="304" font-size="14" fill="#f6f3ee">cart.py:L14 <tspan fill="#ef6a55">[LOGIC]</tspan> negative pct raises</text>
+<text x="620" y="324" font-size="14" fill="#a8a29e">           the amount -> clamp 0..100</text>
+<text x="620" y="352" font-size="14" fill="#f6f3ee">cart.py:L18 <tspan fill="#ef6a55">[BUG]</tspan> ZeroDivisionError</text>
+<text x="620" y="372" font-size="14" fill="#a8a29e">           on empty list -> guard</text>
+<text x="620" y="388" font-size="12" fill="#78716c"> </text>
+</g>
+</svg>

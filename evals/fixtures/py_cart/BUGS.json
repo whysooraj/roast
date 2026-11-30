@@ -1,0 +1,6 @@
+[
+ {"id":"mutable-default","file":"cart.py","line":1,"tol":1},
+ {"id":"skip-first","file":"cart.py","line":8,"tol":1},
+ {"id":"div-zero","file":"cart.py","line":18,"tol":1},
+ {"id":"pct-negative","file":"cart.py","line":14,"tol":1}
+]
