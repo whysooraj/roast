@@ -61,13 +61,13 @@ Target gates (`--target 8|9|10`, default `8`): `>=9` **Hardened**, `>=8` **Ship-
 python3 evals/score.py evals/fixtures/py_cart report.txt
 ```
 
-| Fixture | Stack | Planted Bugs | `roast` Recall |
-|---|---|---|---|
-| `py_cart` | Python | 4 (mutable default, off-by-one, negative %, div-by-zero) | 4/4 |
-| `js_paginate` | JavaScript | 3 (slice off-by-one, `forEach(async)`, loose `==`) | 3/3 |
-| `ts_react` | TypeScript / React | 3 (missing cleanup, stale closure, missing dep) | 3/3 |
-| `sql_backend` | Python / SQL | 3 (SQLi, N+1 query, missing transaction) | 3/3 |
-| `rust_conc` | Rust / Tokio | 3 (lock across `.await`, `.unwrap()` poison, mul overflow) | 3/3 |
+| Fixture | Stack | Planted Bugs | Baseline (`"review this"`) | `roast` Recall |
+|---|---|---|---|---|
+| `py_cart` | Python | 4 (mutable default, off-by-one, negative %, div-by-zero) | pending | 4/4 |
+| `js_paginate` | JavaScript | 3 (slice off-by-one, `forEach(async)`, loose `==`) | pending | 3/3 |
+| `ts_react` | TypeScript / React | 3 (missing cleanup, stale closure, missing dep) | pending | 3/3 |
+| `sql_backend` | Python / SQL | 3 (SQLi, N+1 query, missing transaction) | pending | 3/3 |
+| `rust_conc` | Rust / Tokio | 3 (lock across `.await`, `.unwrap()` poison, mul overflow) | pending | 3/3 |
 
 ## GitHub Action (PR diff)
 
@@ -75,9 +75,11 @@ python3 evals/score.py evals/fixtures/py_cart report.txt
 - uses: whysooraj/roast@main
   with:
     base-ref: origin/main
+- name: Roast PR diff
+  run: |
+    cat /tmp/roast_pr.diff | claude -p "Follow skills/roast-diff/SKILL.md and audit this diff" > roast.md
+    gh pr comment "${{ github.event.pull_request.number }}" --body-file roast.md
 ```
-
-Collects `git diff origin/main...HEAD` to `/tmp/roast_pr.diff` for your PR review bot.
 
 ## License
 
