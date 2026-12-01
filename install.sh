@@ -1,11 +1,20 @@
 #!/usr/bin/env bash
-# Installs all roast skills. Usage: ./install.sh [target_dir]  (default ~/.agents/skills)
+# Installs all roast skills into detected agent skill dirs (or a specified dir).
 set -euo pipefail
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/skills"
-DEST="${1:-$HOME/.agents/skills}"
-mkdir -p "$DEST"
-for d in "$SRC"/*/; do
-  name="$(basename "$d")"
-  cp -r "${d%/}" "$DEST/"
-  echo "installed $name -> $DEST/$name"
+if [ -n "${1:-}" ]; then
+  TARGETS=("$1")
+else
+  TARGETS=()
+  for d in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.gemini/skills" "$HOME/.codex/skills" "$HOME/.config/opencode/skills"; do
+    [ -d "$(dirname "$d")" ] && TARGETS+=("$d")
+  done
+  [ ${#TARGETS[@]} -eq 0 ] && TARGETS=("$HOME/.agents/skills")
+fi
+for DEST in "${TARGETS[@]}"; do
+  mkdir -p "$DEST"
+  for d in "$SRC"/*/; do
+    cp -r "${d%/}" "$DEST/"
+  done
+  echo "installed roast skills -> $DEST"
 done

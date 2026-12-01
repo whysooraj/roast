@@ -30,6 +30,15 @@ One line each, sorted by severity:
 - ARCH: structural/design flaw whose fix eliminates lower-level bugs. BUG: wrong behavior. LOGIC: wrong for some inputs/edge cases. SEC: exploitable. RISK: fragile (race, swallowed error, data loss). PERF: measurable waste (state complexity). SLOP: dead/duplicate/over-engineered code. TEST: missing coverage for a real risk.
 
 ## Score
+Start output with a compact ASCII scorecard box:
+```text
++------------------------------------------+
+| ROAST SCORE: 3.5 / 10   [BROKEN]         |
+| Correctness 3 | Robustness 4 | Tests 2   |
+| Efficiency  6 | Simplicity 7 | Sec   3   |
+| Findings: 2 BUG  1 SEC  1 LOGIC  0 ARCH  |
++------------------------------------------+
+```
 `/10` per axis, then overall (overall is not an average; capped at the lowest of correctness and security + 2):
 correctness, robustness, simplicity, efficiency, tests, security. 10 needs proof. Default skeptical. One line of justification per axis.
 

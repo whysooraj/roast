@@ -1,0 +1,11 @@
+{
+  "name": "roast-skill",
+  "version": "0.1.0",
+  "description": "Brutal, evidence-based code audit skill for AI coding agents",
+  "bin": {
+    "roast": "bin/roast.js",
+    "roast-skill": "bin/roast.js"
+  },
+  "license": "MIT",
+  "repository": "github:whysooraj/roast"
+}

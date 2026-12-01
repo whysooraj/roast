@@ -1,0 +1,5 @@
+[
+  {"id":"mutex-unwrap-poison","file":"cache.rs","line":5,"tol":0},
+  {"id":"lock-across-await","file":"cache.rs","line":9,"tol":1},
+  {"id":"unchecked-mul-overflow","file":"cache.rs","line":15,"tol":0}
+]

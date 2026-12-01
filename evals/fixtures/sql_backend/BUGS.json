@@ -1,0 +1,5 @@
+[
+  {"id":"sql-injection","file":"orders.py","line":2,"tol":1},
+  {"id":"n-plus-one","file":"orders.py","line":6,"tol":1},
+  {"id":"missing-tx-commit","file":"orders.py","line":11,"tol":2}
+]

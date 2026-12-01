@@ -1,0 +1,5 @@
+[
+  {"id":"missing-cleanup","file":"usePolling.tsx","line":8,"tol":1},
+  {"id":"stale-closure-count","file":"usePolling.tsx","line":12,"tol":1},
+  {"id":"missing-dep-interval","file":"usePolling.tsx","line":14,"tol":1}
+]
