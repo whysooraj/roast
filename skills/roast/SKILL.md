@@ -33,6 +33,12 @@ One line each, sorted by severity:
 `/10` per axis, then overall (overall is not an average; capped at the lowest of correctness and security + 2):
 correctness, robustness, simplicity, efficiency, tests, security. 10 needs proof. Default skeptical. One line of justification per axis.
 
+**Target levels** (pass `--target 8|9|10`, default `8`):
+- `>=9` **Hardened**: 0 `ARCH`/`BUG`/`SEC`/`LOGIC`/`RISK`; edge cases, tests, perf solid.
+- `>=8` **Ship-ready**: 0 `ARCH`/`BUG`/`SEC`/`LOGIC`; minor `SLOP`/`TEST` allowed.
+- `6–7` **Fragile**: works on happy path, breaks on edges/errors. Keep fixing.
+- `<6` **Broken**: real bugs, security holes, or structural slop. Do not ship.
+
 ## Agent tasks
 After the critique, output tasks another AI agent can run with no extra context (also write to `ROAST_TASKS.md` if the user allows file writes):
 ```
@@ -50,4 +56,4 @@ Order by severity. Mark dependencies. Group tiny related fixes.
 - Security issues and data-loss risks: full sentences.
 - Fixes must be smallest correct change, stdlib before dependency.
 - If code is genuinely clean, say so with the score and the ledger. Do not invent.
-- Fix-loop stop rule: stop re-roasting when 0 `ARCH`/`BUG`/`SEC`/`LOGIC` remain and overall score >= 8/10.
+- Fix-loop stop rule: stop re-roasting when 0 `ARCH`/`BUG`/`SEC`/`LOGIC` remain and overall score meets target level (default `>=8/10`, or `>=9/10` for hardened).
