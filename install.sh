@@ -60,6 +60,23 @@ for DEST in "${TARGETS[@]}"; do
     continue
   fi
 
+validate_manifest_entry() {
+  local base="$1"
+  local rel="$2"
+  [ -z "$rel" ] && return 1
+  case "$rel" in
+    /*) return 1 ;;
+    ..|../*|*/..|*/../*) return 1 ;;
+  esac
+  local resolved_base resolved_target
+  resolved_base="$(realpath -m "$base")"
+  resolved_target="$(realpath -m "$base/$rel")"
+  case "$resolved_target" in
+    "$resolved_base"/*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
   if [ "$UNINSTALL" -eq 1 ]; then
     if [ "$DRY_RUN" -eq 1 ]; then
       echo "[dry-run] would uninstall [${SKILLS[*]}] from $DEST"
@@ -71,7 +88,7 @@ for DEST in "${TARGETS[@]}"; do
       manifest="$skill_dest/.roast-manifest"
       if [ -f "$manifest" ]; then
         while IFS= read -r rel || [ -n "$rel" ]; do
-          [ -z "$rel" ] && continue
+          validate_manifest_entry "$skill_dest" "$rel" || continue
           rm -f "$skill_dest/$rel"
         done < "$manifest"
         rm -f "$manifest"
@@ -97,7 +114,7 @@ for DEST in "${TARGETS[@]}"; do
         exit 1
       fi
       while IFS= read -r rel; do
-        if ! grep -Fxq "$rel" "$manifest"; then
+        if ! validate_manifest_entry "$skill_dest" "$rel" || ! grep -Fxq "$rel" "$manifest"; then
           echo "error: conflict in $skill_dest (untracked file: $rel; use --force to overwrite)" >&2
           exit 1
         fi

@@ -118,4 +118,24 @@ echo "$status_out" | grep -q "installed=\[.*roast.*\]"
 node "$REPO_ROOT/bin/roast.js" --uninstall
 assert_dir_missing "$TMP_HOME/.agents/skills/roast"
 
+echo "=== Testing malicious .roast-manifest ==="
+OUTSIDE_REL="$TMP_HOME/.agents/skills/outside.txt"
+OUTSIDE_ABS="$(mktemp /tmp/roast_outside.XXXXXX)"
+SYM_TARGET="$(mktemp /tmp/roast_sym_target.XXXXXX)"
+trap 'rm -rf "$TMP_HOME" "$OUTSIDE_ABS" "$SYM_TARGET"' EXIT
+echo "keep rel" > "$OUTSIDE_REL"
+echo "keep abs" > "$OUTSIDE_ABS"
+echo "keep sym" > "$SYM_TARGET"
+
+for runner in "bash $REPO_ROOT/install.sh" "node $REPO_ROOT/bin/roast.js"; do
+  $runner
+  ln -s "$SYM_TARGET" "$TMP_HOME/.agents/skills/roast/sym_link"
+  printf '../outside.txt\n%s\nsym_link\n' "$OUTSIDE_ABS" >> "$TMP_HOME/.agents/skills/roast/.roast-manifest"
+  $runner --uninstall
+  assert_file_exists "$OUTSIDE_REL"
+  assert_file_exists "$OUTSIDE_ABS"
+  assert_file_exists "$SYM_TARGET"
+  rm -rf "$TMP_HOME/.agents/skills/roast"
+done
+
 echo "PASS: all installer tests passed"

@@ -16,16 +16,26 @@ args = parser.parse_args()
 fx, rep = args.fixture_dir, args.report.read_text()
 bugs = json.loads((fx / "BUGS.json").read_text())
 refs = [(m[0], int(m[1])) for m in re.findall(r"([\w./-]+):L(\d+)", rep)]
-hit = [b for b in bugs if any(f.endswith(b["file"]) and abs(n - b["line"]) <= b["tol"] for f, n in refs)]
-extra = [r for r in refs if not any(r[0].endswith(b["file"]) and abs(r[1] - b["line"]) <= b["tol"] for b in bugs)]
+matched_bugs = set()
+matched_refs = set()
+for ri, (f, n) in enumerate(refs):
+    for bi, b in enumerate(bugs):
+        if bi in matched_bugs:
+            continue
+        if f.endswith(b["file"]) and abs(n - b["line"]) <= b["tol"]:
+            matched_bugs.add(bi)
+            matched_refs.add(ri)
+            break
 
-tp, fp = len(hit), len(extra)
+tp = len(matched_bugs)
+fp = len(refs) - len(matched_refs)
+fn = len(bugs) - tp
 total_refs = len(refs)
 recall = tp / len(bugs) if bugs else 1.0
 precision = tp / total_refs if total_refs else (1.0 if not bugs else 0.0)
 fdp = fp / total_refs if total_refs else 0.0
 f1 = (2 * precision * recall / (precision + recall)) if (precision + recall) else 0.0
-missed = [b["id"] for b in bugs if b not in hit]
+missed = [b["id"] for bi, b in enumerate(bugs) if bi not in matched_bugs]
 
 print(
     f"recall {tp}/{len(bugs)} ({recall:.2f})  precision {precision:.2f}  "

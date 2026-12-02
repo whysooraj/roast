@@ -14,6 +14,16 @@ const force = flags.has("--force");
 
 const MANIFEST_NAME = ".roast-manifest";
 
+function resolveManifestPath(skillDest, rel) {
+  if (!rel) return null;
+  if (rel.startsWith("/") || path.isAbsolute(rel)) return null;
+  if (rel.split(/[\\/]/).includes("..")) return null;
+  const base = path.resolve(skillDest);
+  const target = path.resolve(skillDest, rel);
+  if (!target.startsWith(base + path.sep)) return null;
+  return target;
+}
+
 function listFilesRel(rootDir, baseDir = rootDir) {
   const results = [];
   for (const entry of fs.readdirSync(rootDir, { withFileTypes: true })) {
@@ -98,7 +108,8 @@ for (const dest of targets) {
           .split(/\r?\n/)
           .filter(Boolean);
         for (const rel of tracked) {
-          const targetFile = path.join(skillDest, rel);
+          const targetFile = resolveManifestPath(skillDest, rel);
+          if (!targetFile) continue;
           if (fs.existsSync(targetFile) && fs.statSync(targetFile).isFile()) {
             fs.unlinkSync(targetFile);
           }
@@ -128,7 +139,10 @@ for (const dest of targets) {
         process.exit(1);
       }
       const tracked = new Set(
-        fs.readFileSync(manifestPath, "utf8").split(/\r?\n/).filter(Boolean)
+        fs
+          .readFileSync(manifestPath, "utf8")
+          .split(/\r?\n/)
+          .filter((rel) => resolveManifestPath(skillDest, rel) !== null)
       );
       const existing = listFilesRel(skillDest).filter((f) => f !== MANIFEST_NAME);
       for (const rel of existing) {
