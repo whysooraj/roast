@@ -16,19 +16,29 @@ args = parser.parse_args()
 fx, rep = args.fixture_dir, args.report.read_text()
 bugs = json.loads((fx / "BUGS.json").read_text())
 refs = [(m[0], int(m[1])) for m in re.findall(r"([\w./-]+):L(\d+)", rep)]
-matched_bugs = set()
-matched_refs = set()
-for ri, (f, n) in enumerate(refs):
-    for bi, b in enumerate(bugs):
-        if bi in matched_bugs:
+adj = [
+    [bi for bi, b in enumerate(bugs) if f.endswith(b["file"]) and abs(n - b["line"]) <= b["tol"]]
+    for f, n in refs
+]
+bug_to_ref = [-1] * len(bugs)
+
+
+def kuhn(ri: int, seen: list[bool]) -> bool:
+    for bi in adj[ri]:
+        if seen[bi]:
             continue
-        if f.endswith(b["file"]) and abs(n - b["line"]) <= b["tol"]:
-            matched_bugs.add(bi)
-            matched_refs.add(ri)
-            break
+        seen[bi] = True
+        if bug_to_ref[bi] == -1 or kuhn(bug_to_ref[bi], seen):
+            bug_to_ref[bi] = ri
+            return True
+    return False
+
+
+matched_refs = sum(1 for ri in range(len(refs)) if kuhn(ri, [False] * len(bugs)))
+matched_bugs = {bi for bi, ri in enumerate(bug_to_ref) if ri != -1}
 
 tp = len(matched_bugs)
-fp = len(refs) - len(matched_refs)
+fp = len(refs) - matched_refs
 fn = len(bugs) - tp
 total_refs = len(refs)
 recall = tp / len(bugs) if bugs else 1.0

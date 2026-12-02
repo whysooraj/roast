@@ -122,19 +122,24 @@ echo "=== Testing malicious .roast-manifest ==="
 OUTSIDE_REL="$TMP_HOME/.agents/skills/outside.txt"
 OUTSIDE_ABS="$(mktemp /tmp/roast_outside.XXXXXX)"
 SYM_TARGET="$(mktemp /tmp/roast_sym_target.XXXXXX)"
-trap 'rm -rf "$TMP_HOME" "$OUTSIDE_ABS" "$SYM_TARGET"' EXIT
+OUTSIDE_DIR="$(mktemp -d /tmp/roast_outside_dir.XXXXXX)"
+VICTIM="$OUTSIDE_DIR/victim.txt"
+trap 'rm -rf "$TMP_HOME" "$OUTSIDE_ABS" "$SYM_TARGET" "$OUTSIDE_DIR"' EXIT
 echo "keep rel" > "$OUTSIDE_REL"
 echo "keep abs" > "$OUTSIDE_ABS"
 echo "keep sym" > "$SYM_TARGET"
+echo "keep victim" > "$VICTIM"
 
 for runner in "bash $REPO_ROOT/install.sh" "node $REPO_ROOT/bin/roast.js"; do
   $runner
   ln -s "$SYM_TARGET" "$TMP_HOME/.agents/skills/roast/sym_link"
-  printf '../outside.txt\n%s\nsym_link\n' "$OUTSIDE_ABS" >> "$TMP_HOME/.agents/skills/roast/.roast-manifest"
+  ln -s "$OUTSIDE_DIR" "$TMP_HOME/.agents/skills/roast/linked_dir"
+  printf '../outside.txt\n%s\nsym_link\nlinked_dir/victim.txt\n' "$OUTSIDE_ABS" >> "$TMP_HOME/.agents/skills/roast/.roast-manifest"
   $runner --uninstall
   assert_file_exists "$OUTSIDE_REL"
   assert_file_exists "$OUTSIDE_ABS"
   assert_file_exists "$SYM_TARGET"
+  assert_file_exists "$VICTIM"
   rm -rf "$TMP_HOME/.agents/skills/roast"
 done
 

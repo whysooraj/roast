@@ -21,6 +21,16 @@ function resolveManifestPath(skillDest, rel) {
   const base = path.resolve(skillDest);
   const target = path.resolve(skillDest, rel);
   if (!target.startsWith(base + path.sep)) return null;
+  if (fs.existsSync(base)) {
+    const realRoot = fs.realpathSync(base);
+    const parentDir = path.dirname(target);
+    if (fs.existsSync(parentDir)) {
+      const realParent = fs.realpathSync(parentDir);
+      if (realParent !== realRoot && !realParent.startsWith(realRoot + path.sep)) {
+        return null;
+      }
+    }
+  }
   return target;
 }
 

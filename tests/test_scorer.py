@@ -5,6 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import jsonschema
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCORER = REPO_ROOT / "evals" / "score.py"
 
@@ -99,6 +101,22 @@ class TestScorer(unittest.TestCase):
             self.assertIn("recall 1/2 (0.50)", res.stdout)
             self.assertIn("missed ['B2']", res.stdout)
 
+    def test_bipartite_matching_counterexample(self):
+        with tempfile.TemporaryDirectory() as td:
+            fx = self.make_fixture(
+                Path(td),
+                [
+                    {"id": "B1", "file": "app.py", "line": 10, "tol": 1},
+                    {"id": "B2", "file": "app.py", "line": 12, "tol": 1},
+                ],
+            )
+            # Greedy would match L11->B1 and fail L10->B2; Kuhn's finds L11->B2, L10->B1
+            res = self.run_scorer(fx, "app.py:L11 and app.py:L10")
+            self.assertEqual(res.returncode, 0, res.stderr)
+            self.assertIn("recall 2/2 (1.00)", res.stdout)
+            self.assertIn("precision 1.00", res.stdout)
+            self.assertIn("fdp 0.00", res.stdout)
+
     def test_schema_validation(self):
         schema = json.loads((REPO_ROOT / "schemas" / "roast-report.schema.json").read_text())
         sample = {
@@ -126,20 +144,17 @@ class TestScorer(unittest.TestCase):
                     "fix": "Remove unused helper.",
                 }
             ],
-            "coverage_ledger": {},
+            "coverage_ledger": {
+                "files_audited": ["app.py"],
+                "files_skipped": [],
+            },
         }
-        for key in schema["required"]:
-            self.assertIn(key, sample)
-        self.assertEqual(sample["version"], schema["properties"]["version"]["const"])
-        for axis in schema["properties"]["axes"]["required"]:
-            self.assertIn(axis, sample["axes"])
-        finding_schema = schema["properties"]["findings"]["items"]
-        for finding in sample["findings"]:
-            for req in finding_schema["required"]:
-                self.assertIn(req, finding)
-            self.assertIn(finding["evidence_status"], ["CONFIRMED", "LIKELY", "UNVERIFIED"])
-            self.assertIn("SLOP", finding_schema["properties"]["category"]["enum"])
-            self.assertIn(finding["category"], finding_schema["properties"]["category"]["enum"])
+        jsonschema.validate(instance=sample, schema=schema)
+
+        invalid = json.loads(json.dumps(sample))
+        invalid["findings"][0]["category"] = "STYLE"
+        with self.assertRaises(jsonschema.ValidationError):
+            jsonschema.validate(instance=invalid, schema=schema)
 
     def test_all_eval_fixtures_perfect_report(self):
         fixtures = [

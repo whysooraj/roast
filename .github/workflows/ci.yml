@@ -20,7 +20,9 @@ jobs:
         run: bash tests/test_installer.sh
 
       - name: Run scorer unit tests
-        run: python3 -m unittest discover -s tests -p "test_*.py"
+        run: |
+          pip install jsonschema
+          python3 -m unittest discover -s tests -p "test_*.py"
 
       - name: Check evals scorer
         run: python3 evals/score.py --help
