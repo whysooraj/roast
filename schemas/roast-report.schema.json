@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/whysooraj/roast/schemas/roast-report.schema.json",
+  "title": "Roast Audit Report",
+  "description": "Versioned JSON report schema for roast code audit output.",
+  "type": "object",
+  "required": [
+    "version",
+    "overall_score",
+    "axes",
+    "findings",
+    "coverage_ledger"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "Schema version identifier."
+    },
+    "overall_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 10,
+      "description": "Overall audit score from 0.0 to 10.0."
+    },
+    "verdict": {
+      "type": "string",
+      "enum": ["HARDENED", "SHIP-READY", "FRAGILE", "BROKEN"],
+      "description": "Score band label."
+    },
+    "axes": {
+      "type": "object",
+      "description": "Per-axis scores from 0 to 10.",
+      "required": [
+        "correctness",
+        "robustness",
+        "tests",
+        "efficiency",
+        "simplicity",
+        "security"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "correctness": { "type": "number", "minimum": 0, "maximum": 10 },
+        "robustness": { "type": "number", "minimum": 0, "maximum": 10 },
+        "tests": { "type": "number", "minimum": 0, "maximum": 10 },
+        "efficiency": { "type": "number", "minimum": 0, "maximum": 10 },
+        "simplicity": { "type": "number", "minimum": 0, "maximum": 10 },
+        "security": { "type": "number", "minimum": 0, "maximum": 10 }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "description": "Verified audit findings.",
+      "items": {
+        "type": "object",
+        "required": [
+          "severity",
+          "category",
+          "evidence_status",
+          "file",
+          "message"
+        ],
+        "additionalProperties": true,
+        "properties": {
+          "severity": {
+            "type": "string",
+            "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"],
+            "description": "Finding severity."
+          },
+          "category": {
+            "type": "string",
+            "enum": ["ARCH", "BUG", "LOGIC", "SEC", "PERF", "RISK", "TEST", "STYLE"],
+            "description": "Finding category tag."
+          },
+          "evidence_status": {
+            "type": "string",
+            "enum": ["VERIFIED_LINE", "VERIFIED_REPRO", "INFERRED"],
+            "description": "Verification level of the finding."
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Relative file path."
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "1-based line number."
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Concise description of the issue."
+          },
+          "fix": {
+            "type": "string",
+            "description": "Recommended remediation."
+          }
+        }
+      }
+    },
+    "coverage_ledger": {
+      "type": "object",
+      "description": "Summary of files and functions audited vs skipped.",
+      "required": ["files_audited", "files_skipped"],
+      "additionalProperties": true,
+      "properties": {
+        "files_audited": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "files_skipped": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}

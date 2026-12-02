@@ -16,6 +16,19 @@ Or via shell:
 git clone https://github.com/whysooraj/roast && cd roast && ./install.sh
 ```
 
+Installer flags:
+
+- `./install.sh --dry-run` — preview target directories and file changes without writing
+- `./install.sh --status` — check installed skill versions and symlinks
+- `./install.sh --uninstall` — remove installed `roast*` skills
+
+## First-run guide
+
+1. Install `roast` using `npx github:whysooraj/roast` or `./install.sh`.
+2. Open your AI coding agent in any repository.
+3. Run `/roast` for a full audit, `/roast-lite` for the top 5 findings, or `/roast-diff` to audit only uncommitted/branch changes.
+4. Review the scorecard and `ROAST_TASKS.md`, then fix or delegate the generated tasks.
+
 ## Example output
 
 Running `/roast` on [`evals/fixtures/sql_backend/orders.py`](evals/fixtures/sql_backend/orders.py):
@@ -71,11 +84,16 @@ python3 evals/score.py evals/fixtures/py_cart report.txt
 
 ## GitHub Action (PR diff)
 
+The composite action prepares `/tmp/roast_pr.diff` from `git diff "${BASE_REF}...HEAD"` and exits non-zero if `git diff` fails. Downstream steps read `/tmp/roast_pr.diff` to run the audit.
+
 ```yaml
 permissions:
   pull-requests: write
 
 steps:
+  - uses: actions/checkout@v4
+    with:
+      fetch-depth: 0
   - uses: whysooraj/roast@main
     with:
       base-ref: origin/main
@@ -84,6 +102,14 @@ steps:
       cat /tmp/roast_pr.diff | claude -p "Follow skills/roast-diff/SKILL.md and audit this diff" > roast.md
       gh pr comment "${{ github.event.pull_request.number }}" --body-file roast.md
 ```
+
+## Reporting false positives
+
+Before opening an issue for a false positive or missed bug:
+
+1. Redact all secrets, tokens, internal URLs, and proprietary business logic.
+2. Replace domain-specific identifiers with minimal synthetic examples that still trigger the finding.
+3. Include the `roast` mode used (`/roast`, `/roast-lite`, `/roast-ultra`, or `/roast-diff`) and the quoted finding line.
 
 ## License
 

@@ -1,14 +1,17 @@
 name: "roast PR audit"
-description: "Prepare diff and roast SKILL.md context for PR review bots"
+description: "Prepare /tmp/roast_pr.diff and roast SKILL.md context for PR review bots"
 inputs:
   base-ref:
-    description: "Base branch for diff"
+    description: "Base branch for diff (prepares /tmp/roast_pr.diff)"
     default: "origin/main"
 runs:
   using: "composite"
   steps:
     - name: Collect PR diff
       shell: bash
+      env:
+        BASE_REF: ${{ inputs.base-ref }}
       run: |
-        git diff "${{ inputs.base-ref }}...HEAD" > /tmp/roast_pr.diff || true
+        # Prepares /tmp/roast_pr.diff for downstream review steps.
+        git diff "${BASE_REF}...HEAD" > /tmp/roast_pr.diff
         echo "Diff lines: $(wc -l < /tmp/roast_pr.diff)"

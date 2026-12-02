@@ -7,5 +7,10 @@
     "roast-skill": "bin/roast.js"
   },
   "license": "MIT",
+  "files": [
+    "bin/",
+    "skills/",
+    "install.sh"
+  ],
   "repository": "github:whysooraj/roast"
 }

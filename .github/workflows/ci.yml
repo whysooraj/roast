@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run installer tests
+        run: bash tests/test_installer.sh
+
+      - name: Check evals scorer
+        run: |
+          if [ -f evals/score.py ]; then
+            python3 evals/score.py --help || python3 -m py_compile evals/score.py
+          fi
