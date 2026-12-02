@@ -182,6 +182,16 @@ class TestScorer(unittest.TestCase):
             self.assertNotEqual(res.returncode, 0)
             self.assertIn("recall 0/1 (0.00)", res.stdout)
 
+    def test_escaping_and_absolute_paths_do_not_match(self):
+        with tempfile.TemporaryDirectory() as td:
+            fx = self.make_fixture(
+                Path(td),
+                [{"id": "B1", "file": "app.py", "line": 10, "tol": 2}],
+            )
+            res = self.run_scorer(fx, "../app.py:L10 and /app.py:L10")
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("recall 0/1 (0.00)", res.stdout)
+
     def test_max_fdp_bounds(self):
         with tempfile.TemporaryDirectory() as td:
             fx = self.make_fixture(Path(td), [])

@@ -16,15 +16,18 @@ if not 0.0 <= args.max_fdp <= 1.0:
     parser.error("--max-fdp must be between 0.0 and 1.0")
 
 
-def norm_path(p: str) -> str:
-    return os.path.normpath(p).lstrip("./")
+def norm_path(p: str) -> str | None:
+    np = os.path.normpath(p)
+    if os.path.isabs(np) or np == ".." or np.startswith(".." + os.sep):
+        return None
+    return np
 
 
 fx, rep = args.fixture_dir, args.report.read_text()
 bugs = json.loads((fx / "BUGS.json").read_text())
 refs = [(norm_path(m[0]), int(m[1])) for m in re.findall(r"([\w./-]+):L(\d+)", rep)]
 adj = [
-    [bi for bi, b in enumerate(bugs) if f == norm_path(b["file"]) and abs(n - b["line"]) <= b["tol"]]
+    [bi for bi, b in enumerate(bugs) if f is not None and f == norm_path(b["file"]) and abs(n - b["line"]) <= b["tol"]]
     for f, n in refs
 ]
 bug_to_ref = [-1] * len(bugs)
