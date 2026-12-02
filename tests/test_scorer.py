@@ -39,7 +39,7 @@ class TestScorer(unittest.TestCase):
                     {"id": "B2", "file": "util.py", "line": 25, "tol": 1},
                 ],
             )
-            res = self.run_scorer(fx, "Found bug at src/app.py:L11 and util.py:L25")
+            res = self.run_scorer(fx, "Found bug at ./app.py:L11 and util.py:L25")
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertIn("recall 2/2 (1.00)", res.stdout)
             self.assertIn("precision 1.00", res.stdout)
@@ -171,6 +171,23 @@ class TestScorer(unittest.TestCase):
             report = "\n".join(f'{b["file"]}:L{b["line"]}' for b in bugs)
             res = self.run_scorer(fx, report)
             self.assertEqual(res.returncode, 0, f"{name} failed: {res.stdout} {res.stderr}")
+
+    def test_suffix_only_mismatch_does_not_match(self):
+        with tempfile.TemporaryDirectory() as td:
+            fx = self.make_fixture(
+                Path(td),
+                [{"id": "B1", "file": "app.py", "line": 10, "tol": 2}],
+            )
+            res = self.run_scorer(fx, "other_app.py:L10")
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("recall 0/1 (0.00)", res.stdout)
+
+    def test_max_fdp_bounds(self):
+        with tempfile.TemporaryDirectory() as td:
+            fx = self.make_fixture(Path(td), [])
+            res = self.run_scorer(fx, "No issues.", extra_args=["--max-fdp", "1.5"])
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("--max-fdp must be between 0.0 and 1.0", res.stderr)
 
 
 if __name__ == "__main__":

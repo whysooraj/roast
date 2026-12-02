@@ -4,7 +4,7 @@
 A bug is found if the report has a `file:L<n>` within tol lines. Extra
 file:L refs not matching any planted bug count as unmatched (review by hand).
 """
-import argparse, json, re, sys
+import argparse, json, os, re, sys
 from pathlib import Path
 
 parser = argparse.ArgumentParser(description="Score a roast report against planted bugs.")
@@ -12,12 +12,19 @@ parser.add_argument("fixture_dir", type=Path, help="Fixture directory containing
 parser.add_argument("report", type=Path, help="Path to roast report text file")
 parser.add_argument("--max-fdp", type=float, default=0.25, help="Maximum allowed false-discovery proportion (default: 0.25)")
 args = parser.parse_args()
+if not 0.0 <= args.max_fdp <= 1.0:
+    parser.error("--max-fdp must be between 0.0 and 1.0")
+
+
+def norm_path(p: str) -> str:
+    return os.path.normpath(p).lstrip("./")
+
 
 fx, rep = args.fixture_dir, args.report.read_text()
 bugs = json.loads((fx / "BUGS.json").read_text())
-refs = [(m[0], int(m[1])) for m in re.findall(r"([\w./-]+):L(\d+)", rep)]
+refs = [(norm_path(m[0]), int(m[1])) for m in re.findall(r"([\w./-]+):L(\d+)", rep)]
 adj = [
-    [bi for bi, b in enumerate(bugs) if f.endswith(b["file"]) and abs(n - b["line"]) <= b["tol"]]
+    [bi for bi, b in enumerate(bugs) if f == norm_path(b["file"]) and abs(n - b["line"]) <= b["tol"]]
     for f, n in refs
 ]
 bug_to_ref = [-1] * len(bugs)
