@@ -10,6 +10,36 @@ const positional = args.filter((a) => !a.startsWith("--"));
 const dryRun = flags.has("--dry-run");
 const statusOnly = flags.has("--status") || flags.has("--check");
 const uninstall = flags.has("--uninstall");
+const force = flags.has("--force");
+
+const MANIFEST_NAME = ".roast-manifest";
+
+function listFilesRel(rootDir, baseDir = rootDir) {
+  const results = [];
+  for (const entry of fs.readdirSync(rootDir, { withFileTypes: true })) {
+    const full = path.join(rootDir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...listFilesRel(full, baseDir));
+    } else if (entry.isFile()) {
+      results.push(path.relative(baseDir, full).split(path.sep).join("/"));
+    }
+  }
+  return results.sort();
+}
+
+function removeEmptyDirs(dir) {
+  if (!fs.existsSync(dir)) return;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      removeEmptyDirs(path.join(dir, entry.name));
+    }
+  }
+  try {
+    fs.rmdirSync(dir);
+  } catch {
+    // Directory not empty; preserve user files.
+  }
+}
 
 const home = os.homedir();
 const srcDir = path.resolve(__dirname, "..", "skills");
@@ -59,7 +89,23 @@ for (const dest of targets) {
       continue;
     }
     for (const s of skills) {
-      fs.rmSync(path.join(dest, s), { recursive: true, force: true });
+      const skillDest = path.join(dest, s);
+      if (!fs.existsSync(skillDest)) continue;
+      const manifestPath = path.join(skillDest, MANIFEST_NAME);
+      if (fs.existsSync(manifestPath)) {
+        const tracked = fs
+          .readFileSync(manifestPath, "utf8")
+          .split(/\r?\n/)
+          .filter(Boolean);
+        for (const rel of tracked) {
+          const targetFile = path.join(skillDest, rel);
+          if (fs.existsSync(targetFile) && fs.statSync(targetFile).isFile()) {
+            fs.unlinkSync(targetFile);
+          }
+        }
+        fs.unlinkSync(manifestPath);
+      }
+      removeEmptyDirs(skillDest);
     }
     console.log(`uninstalled [${skills.join(", ")}] from ${dest}`);
     continue;
@@ -72,7 +118,36 @@ for (const dest of targets) {
 
   fs.mkdirSync(dest, { recursive: true });
   for (const s of skills) {
-    fs.cpSync(path.join(srcDir, s), path.join(dest, s), { recursive: true });
+    const skillDest = path.join(dest, s);
+    const manifestPath = path.join(skillDest, MANIFEST_NAME);
+    if (fs.existsSync(skillDest) && !force) {
+      if (!fs.existsSync(manifestPath)) {
+        console.error(
+          `error: conflict in ${skillDest} (missing ${MANIFEST_NAME}; use --force to overwrite)`
+        );
+        process.exit(1);
+      }
+      const tracked = new Set(
+        fs.readFileSync(manifestPath, "utf8").split(/\r?\n/).filter(Boolean)
+      );
+      const existing = listFilesRel(skillDest).filter((f) => f !== MANIFEST_NAME);
+      for (const rel of existing) {
+        if (!tracked.has(rel)) {
+          console.error(
+            `error: conflict in ${skillDest} (untracked file: ${rel}; use --force to overwrite)`
+          );
+          process.exit(1);
+        }
+      }
+    }
+  }
+
+  for (const s of skills) {
+    const skillSrc = path.join(srcDir, s);
+    const skillDest = path.join(dest, s);
+    fs.cpSync(skillSrc, skillDest, { recursive: true });
+    const files = listFilesRel(skillSrc);
+    fs.writeFileSync(path.join(skillDest, MANIFEST_NAME), files.join("\n") + "\n");
   }
   console.log(`installed [${skills.join(", ")}] -> ${dest}`);
 }

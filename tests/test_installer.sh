@@ -21,6 +21,13 @@ assert_file_exists() {
   fi
 }
 
+assert_file_missing() {
+  if [ -f "$1" ]; then
+    echo "FAIL: expected $1 to not exist" >&2
+    exit 1
+  fi
+}
+
 echo "=== Testing install.sh ==="
 out="$(bash "$REPO_ROOT/install.sh" --dry-run)"
 echo "$out" | grep -q "\[dry-run\]"
@@ -28,6 +35,38 @@ assert_dir_missing "$TMP_HOME/.agents/skills/roast"
 
 bash "$REPO_ROOT/install.sh"
 assert_file_exists "$TMP_HOME/.agents/skills/roast/SKILL.md"
+assert_file_exists "$TMP_HOME/.agents/skills/roast/.roast-manifest"
+
+# Re-install without --force should succeed when no untracked files exist
+bash "$REPO_ROOT/install.sh"
+
+# Untracked file should trigger conflict without --force
+echo "user data" > "$TMP_HOME/.agents/skills/roast/custom.txt"
+if bash "$REPO_ROOT/install.sh" 2>/dev/null; then
+  echo "FAIL: expected install.sh to fail on untracked file without --force" >&2
+  exit 1
+fi
+
+# --force should overwrite despite untracked file
+bash "$REPO_ROOT/install.sh" --force
+assert_file_exists "$TMP_HOME/.agents/skills/roast/custom.txt"
+
+# Safe --uninstall should remove tracked files & manifest, but preserve custom.txt
+bash "$REPO_ROOT/install.sh" --uninstall
+assert_file_missing "$TMP_HOME/.agents/skills/roast/SKILL.md"
+assert_file_missing "$TMP_HOME/.agents/skills/roast/.roast-manifest"
+assert_file_exists "$TMP_HOME/.agents/skills/roast/custom.txt"
+
+# Clean up custom.txt and test missing .roast-manifest conflict
+rm -f "$TMP_HOME/.agents/skills/roast/custom.txt"
+rmdir "$TMP_HOME/.agents/skills/roast"
+mkdir -p "$TMP_HOME/.agents/skills/roast"
+if bash "$REPO_ROOT/install.sh" 2>/dev/null; then
+  echo "FAIL: expected install.sh to fail when .roast-manifest is missing" >&2
+  exit 1
+fi
+bash "$REPO_ROOT/install.sh" --force
+assert_file_exists "$TMP_HOME/.agents/skills/roast/.roast-manifest"
 
 status_out="$(bash "$REPO_ROOT/install.sh" --status)"
 echo "$status_out" | grep -q "installed=\[.*roast.*\]"
@@ -42,6 +81,36 @@ assert_dir_missing "$TMP_HOME/.agents/skills/roast"
 
 node "$REPO_ROOT/bin/roast.js"
 assert_file_exists "$TMP_HOME/.agents/skills/roast/SKILL.md"
+assert_file_exists "$TMP_HOME/.agents/skills/roast/.roast-manifest"
+
+# Untracked file should trigger conflict without --force
+echo "user data" > "$TMP_HOME/.agents/skills/roast/custom.txt"
+if node "$REPO_ROOT/bin/roast.js" 2>/dev/null; then
+  echo "FAIL: expected bin/roast.js to fail on untracked file without --force" >&2
+  exit 1
+fi
+
+# --force should overwrite despite untracked file
+node "$REPO_ROOT/bin/roast.js" --force
+assert_file_exists "$TMP_HOME/.agents/skills/roast/custom.txt"
+
+# Safe --uninstall should remove tracked files & manifest, but preserve custom.txt
+node "$REPO_ROOT/bin/roast.js" --uninstall
+assert_file_missing "$TMP_HOME/.agents/skills/roast/SKILL.md"
+assert_file_missing "$TMP_HOME/.agents/skills/roast/.roast-manifest"
+assert_file_exists "$TMP_HOME/.agents/skills/roast/custom.txt"
+
+rm -f "$TMP_HOME/.agents/skills/roast/custom.txt"
+rmdir "$TMP_HOME/.agents/skills/roast"
+
+# Missing .roast-manifest should trigger conflict without --force
+mkdir -p "$TMP_HOME/.agents/skills/roast"
+if node "$REPO_ROOT/bin/roast.js" 2>/dev/null; then
+  echo "FAIL: expected bin/roast.js to fail when .roast-manifest is missing" >&2
+  exit 1
+fi
+node "$REPO_ROOT/bin/roast.js" --force
+assert_file_exists "$TMP_HOME/.agents/skills/roast/.roast-manifest"
 
 status_out="$(node "$REPO_ROOT/bin/roast.js" --status)"
 echo "$status_out" | grep -q "installed=\[.*roast.*\]"

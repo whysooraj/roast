@@ -5,6 +5,7 @@ set -euo pipefail
 DRY_RUN=0
 STATUS=0
 UNINSTALL=0
+FORCE=0
 TARGET_ARG=""
 
 for arg in "$@"; do
@@ -12,6 +13,7 @@ for arg in "$@"; do
     --dry-run) DRY_RUN=1 ;;
     --status|--check) STATUS=1 ;;
     --uninstall) UNINSTALL=1 ;;
+    --force) FORCE=1 ;;
     *) TARGET_ARG="$arg" ;;
   esac
 done
@@ -64,7 +66,17 @@ for DEST in "${TARGETS[@]}"; do
       continue
     fi
     for s in "${SKILLS[@]}"; do
-      rm -rf "$DEST/$s"
+      skill_dest="$DEST/$s"
+      [ -d "$skill_dest" ] || continue
+      manifest="$skill_dest/.roast-manifest"
+      if [ -f "$manifest" ]; then
+        while IFS= read -r rel || [ -n "$rel" ]; do
+          [ -z "$rel" ] && continue
+          rm -f "$skill_dest/$rel"
+        done < "$manifest"
+        rm -f "$manifest"
+      fi
+      find "$skill_dest" -depth -type d -empty -exec rmdir {} + 2>/dev/null || true
     done
     echo "uninstalled [${SKILLS[*]}] from $DEST"
     continue
@@ -77,7 +89,26 @@ for DEST in "${TARGETS[@]}"; do
 
   mkdir -p "$DEST"
   for s in "${SKILLS[@]}"; do
+    skill_dest="$DEST/$s"
+    manifest="$skill_dest/.roast-manifest"
+    if [ -d "$skill_dest" ] && [ "$FORCE" -eq 0 ]; then
+      if [ ! -f "$manifest" ]; then
+        echo "error: conflict in $skill_dest (missing .roast-manifest; use --force to overwrite)" >&2
+        exit 1
+      fi
+      while IFS= read -r rel; do
+        if ! grep -Fxq "$rel" "$manifest"; then
+          echo "error: conflict in $skill_dest (untracked file: $rel; use --force to overwrite)" >&2
+          exit 1
+        fi
+      done < <(cd "$skill_dest" && find . -type f ! -name '.roast-manifest' | sed 's|^\./||')
+    fi
+  done
+
+  for s in "${SKILLS[@]}"; do
+    skill_dest="$DEST/$s"
     cp -r "$SRC/$s" "$DEST/"
+    (cd "$SRC/$s" && find . -type f | sed 's|^\./||' | sort) > "$skill_dest/.roast-manifest"
   done
   echo "installed [${SKILLS[*]}] -> $DEST"
 done

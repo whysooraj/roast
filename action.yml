@@ -4,10 +4,18 @@ inputs:
   base-ref:
     description: "Base branch for diff (prepares /tmp/roast_pr.diff)"
     default: "origin/main"
+outputs:
+  skill-path:
+    description: "Path to roast-diff SKILL.md"
+    value: ${{ steps.collect.outputs.skill-path }}
+  diff-path:
+    description: "Path to prepared PR diff"
+    value: ${{ steps.collect.outputs.diff-path }}
 runs:
   using: "composite"
   steps:
     - name: Collect PR diff
+      id: collect
       shell: bash
       env:
         BASE_REF: ${{ inputs.base-ref }}
@@ -15,3 +23,7 @@ runs:
         # Prepares /tmp/roast_pr.diff for downstream review steps.
         git diff "${BASE_REF}...HEAD" > /tmp/roast_pr.diff
         echo "Diff lines: $(wc -l < /tmp/roast_pr.diff)"
+        {
+          echo "skill-path=${{ github.action_path }}/skills/roast-diff/SKILL.md"
+          echo "diff-path=/tmp/roast_pr.diff"
+        } >> "$GITHUB_OUTPUT"

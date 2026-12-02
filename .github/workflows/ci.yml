@@ -20,7 +20,20 @@ jobs:
         run: bash tests/test_installer.sh
 
       - name: Check evals scorer
+        run: python3 evals/score.py --help
+
+      - name: Run evals scorer on clean control fixture
         run: |
-          if [ -f evals/score.py ]; then
-            python3 evals/score.py --help || python3 -m py_compile evals/score.py
-          fi
+          tmp_report=$(mktemp /tmp/roast_empty_report.XXXXXX.json)
+          trap 'rm -f "$tmp_report"' EXIT
+          echo '{}' > "$tmp_report"
+          python3 evals/score.py evals/fixtures/py_clean_control "$tmp_report"
+
+      - name: Validate roast-report schema
+        run: python3 -m json.tool schemas/roast-report.schema.json > /dev/null
+
+      - name: Verify skills SKILL.md files
+        run: |
+          for f in skills/*/SKILL.md; do
+            test -s "$f" || { echo "Missing or empty: $f" >&2; exit 1; }
+          done

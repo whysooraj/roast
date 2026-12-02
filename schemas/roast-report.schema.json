@@ -60,7 +60,10 @@
           "category",
           "evidence_status",
           "file",
-          "message"
+          "message",
+          "trigger",
+          "observable_failure",
+          "fix"
         ],
         "additionalProperties": true,
         "properties": {
@@ -71,12 +74,12 @@
           },
           "category": {
             "type": "string",
-            "enum": ["ARCH", "BUG", "LOGIC", "SEC", "PERF", "RISK", "TEST", "STYLE"],
+            "enum": ["ARCH", "BUG", "LOGIC", "SEC", "RISK", "PERF", "SLOP", "TEST"],
             "description": "Finding category tag."
           },
           "evidence_status": {
             "type": "string",
-            "enum": ["VERIFIED_LINE", "VERIFIED_REPRO", "INFERRED"],
+            "enum": ["CONFIRMED", "LIKELY", "UNVERIFIED"],
             "description": "Verification level of the finding."
           },
           "file": {
@@ -93,6 +96,16 @@
             "type": "string",
             "minLength": 1,
             "description": "Concise description of the issue."
+          },
+          "trigger": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Condition or input that triggers the issue."
+          },
+          "observable_failure": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Observable failure mode when triggered."
           },
           "fix": {
             "type": "string",
